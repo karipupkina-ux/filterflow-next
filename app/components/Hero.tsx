@@ -10,6 +10,7 @@ const robotoSlab = Roboto_Slab({
 export default function Hero() {
   return (
     <section className="relative min-h-[500px] w-full overflow-hidden bg-[#9aa8b4] sm:min-h-[580px] lg:min-h-[760px]">
+      <style>{`@keyframes filterflowHeroAppear { from { opacity: 0; transform: translateY(17px); } to { opacity: 1; transform: translateY(0); } }`}</style>
       <Image
         src="/images/hero.webp"
         alt="Промышленная фильтрация, аспирация и воздушные фильтры FilterFlow"
@@ -26,20 +27,20 @@ export default function Hero() {
           <h1
             className={`${robotoSlab.className} max-w-[1120px] text-[27px] font-extrabold leading-[1.06] tracking-[-0.025em] drop-shadow-[0_2px_5px_rgba(0,0,0,0.55)] sm:text-[36px] md:text-[46px] lg:text-[58px]`}
           >
-            <span className="block text-white">
+            <span className="block text-white motion-safe:animate-[filterflowHeroAppear_650ms_ease_both]">
               Фильтровальные мешки, рукава
             </span>
-            <span className="block text-white">
+            <span className="block text-white motion-safe:animate-[filterflowHeroAppear_650ms_ease_220ms_both]">
               и промышленные фильтры
             </span>
-            <span className="mt-2 block text-[#19C9BE] sm:mt-3">
+            <span className="mt-2 block text-[#19C9BE] sm:mt-3 motion-safe:animate-[filterflowHeroAppear_650ms_ease_440ms_both]">
               для аспирации и вентиляции
             </span>
-            <span className="mt-1 block text-[0.76em] text-[#DAE5E8]">
+            <span className="mt-1 block text-[0.76em] text-[#DAE5E8] motion-safe:animate-[filterflowHeroAppear_650ms_ease_660ms_both]">
               производство и поставка по России
             </span>
             <span
-              className="mx-auto mt-3 block h-1 w-36 rounded-full bg-[#F79D0C] shadow-[0_0_10px_rgba(247,157,12,0.35)] sm:mt-4 sm:w-56 lg:w-64"
+              className="mx-auto mt-3 block h-1 w-36 rounded-full bg-[#F79D0C] shadow-[0_0_10px_rgba(247,157,12,0.35)] sm:mt-4 sm:w-56 lg:w-64 motion-safe:animate-[filterflowHeroAppear_650ms_ease_880ms_both]"
               aria-hidden="true"
             />
           </h1>
