@@ -1,8 +1,10 @@
+import { createHash } from "node:crypto";
 import nodemailer from "nodemailer";
 import type { Transporter } from "nodemailer";
 import type SMTPTransport from "nodemailer/lib/smtp-transport";
 import { NextResponse } from "next/server";
 import { requiresLeadReview } from "@/lib/lead-spam";
+import { createLeadDuplicateGuard } from "@/lib/lead-duplicates";
 
 export const runtime = "nodejs";
 
@@ -22,6 +24,7 @@ const SMTP_SOCKET_TIMEOUT_MS = 20_000;
 const RATE_LIMIT_WINDOW_MS = 60_000;
 const RATE_LIMIT_MAX_REQUESTS = 5;
 const rateLimitStore = new Map<string, number[]>();
+const duplicateGuard = createLeadDuplicateGuard();
 
 const MAX_NAME_LENGTH = 120;
 const MAX_EMAIL_LENGTH = 254;
@@ -256,6 +259,18 @@ export async function POST(request: Request) {
       );
     }
 
+    // Dedupe exactly repeated contact + message, regardless of spacing/case.
+    // Hash the key so the in-memory cache does not retain personal details.
+    const normalized = (value: string) => value.trim().replace(/\s+/g, " ").toLowerCase();
+    const duplicateKey = createHash("sha256")
+      .update(JSON.stringify([normalized(email), normalized(phone), normalized(message)]))
+      .digest("hex");
+    const priorReceiptId = duplicateGuard.find(duplicateKey);
+    if (priorReceiptId) {
+      console.info("[send-email] duplicate successful submission suppressed");
+      return NextResponse.json({ ok: true, receiptId: priorReceiptId, duplicate: true });
+    }
+
     const reviewRequired = requiresLeadReview(message);
 
     if (reviewRequired) {
@@ -337,7 +352,8 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: USER_ERROR }, { status: 500 });
     }
 
-    return NextResponse.json({ ok: true, receiptId, reviewRequired });
+    duplicateGuard.record(duplicateKey, receiptId);
+    return NextResponse.json({ ok: true, receiptId, reviewRequired, duplicate: false });
   } catch (error) {
     console.error("[send-email] unexpected error", smtpErrDetails(error));
     return NextResponse.json({ error: USER_ERROR }, { status: 500 });
