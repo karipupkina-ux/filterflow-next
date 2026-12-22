@@ -2,6 +2,7 @@ import nodemailer from "nodemailer";
 import type { Transporter } from "nodemailer";
 import type SMTPTransport from "nodemailer/lib/smtp-transport";
 import { NextResponse } from "next/server";
+import { requiresLeadReview } from "@/lib/lead-spam";
 
 export const runtime = "nodejs";
 
@@ -255,17 +256,7 @@ export async function POST(request: Request) {
       );
     }
 
-    // Flag highly repetitive messenger-routing messages for human review.
-    // They still reach the mailbox: no potentially real inquiry is silently discarded.
-    // Do not block generic WhatsApp mentions or requests with product specifications.
-    const normalizedMessage = message.toLowerCase().replace(/ё/g, "е");
-    const comment = normalizedMessage.includes("комментарий:")
-      ? normalizedMessage.split("комментарий:").slice(1).join("комментарий:").trim()
-      : normalizedMessage.trim();
-    const messengerMention = /(?:whats?\s?app|ватсап|ватсапп|вацап|(?:^|\W)max(?:$|\W)|макс)/i.test(comment);
-    const unavailablePhrase = /(?:если\s+(?:я\s+)?(?:не\s+)?(?:отвечаю|отвечу|на\s+связи)|могу\s+не\s+ответить|если\s+что\s+пишите)/i.test(comment);
-    const technicalDetails = /(?:\b\d{2,5}\s?(?:мм|см|шт|мкм|квт|кг)\b|диаметр|размер|чертеж|количеств|артикул|модель|оборудовани[ея])/i.test(comment);
-    const reviewRequired = messengerMention && unavailablePhrase && !technicalDetails;
+    const reviewRequired = requiresLeadReview(message);
 
     if (reviewRequired) {
       // Only generic log data; avoid printing personal contact details.
