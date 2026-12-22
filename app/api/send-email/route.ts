@@ -2,6 +2,7 @@ import nodemailer from "nodemailer";
 import type { Transporter } from "nodemailer";
 import type SMTPTransport from "nodemailer/lib/smtp-transport";
 import { NextResponse } from "next/server";
+import { requiresLeadReview } from "@/lib/lead-spam";
 
 export const runtime = "nodejs";
 
@@ -255,6 +256,13 @@ export async function POST(request: Request) {
       );
     }
 
+    const reviewRequired = requiresLeadReview(message);
+
+    if (reviewRequired) {
+      // Only generic log data; avoid printing personal contact details.
+      console.warn("[send-email] messenger-template lead requires review", { clientIp });
+    }
+
     const sentAt = new Intl.DateTimeFormat("ru-RU", {
       dateStyle: "long",
       timeStyle: "short",
@@ -299,7 +307,7 @@ export async function POST(request: Request) {
         from: `"FilterFlow" <${EMAIL_USER}>`,
         to: RECEIVER_EMAIL,
         replyTo: email,
-        subject: `Новая заявка с сайта FilterFlow №${receiptId}`,
+        subject: `${reviewRequired ? "[Проверить заявку] " : ""}Новая заявка с сайта FilterFlow №${receiptId}`,
         text: textBody,
         html: htmlBody,
       });
@@ -329,7 +337,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: USER_ERROR }, { status: 500 });
     }
 
-    return NextResponse.json({ ok: true, receiptId });
+    return NextResponse.json({ ok: true, receiptId, reviewRequired });
   } catch (error) {
     console.error("[send-email] unexpected error", smtpErrDetails(error));
     return NextResponse.json({ error: USER_ERROR }, { status: 500 });

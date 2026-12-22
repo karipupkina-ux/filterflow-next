@@ -18,7 +18,7 @@ export const SEND_EMAIL_USER_ERROR =
 
 export async function sendApplicationEmail(
   payload: ApplicationPayload
-): Promise<{ receiptId: string }> {
+): Promise<{ receiptId: string; reviewRequired: boolean }> {
   let response: Response;
   try {
     response = await fetch(SEND_EMAIL_API, {
@@ -31,7 +31,7 @@ export async function sendApplicationEmail(
     throw new Error(SEND_EMAIL_USER_ERROR);
   }
 
-  let data: { error?: string; ok?: boolean; receiptId?: string } = {};
+  let data: { error?: string; ok?: boolean; receiptId?: string; reviewRequired?: boolean } = {};
   const contentType = response.headers.get("content-type") ?? "";
 
   if (contentType.includes("application/json")) {
@@ -82,12 +82,12 @@ export async function sendApplicationEmail(
         }
       ).ym;
 
-      if (typeof ym === "function") {
+      if (typeof ym === "function" && data.reviewRequired !== true) {
         ym(109113581, "reachGoal", "form_success");
       }
     } catch (err) {
       console.error("Yandex Metrika reachGoal failed:", err);
     }
   }
-  return { receiptId: data.receiptId };
+  return { receiptId: data.receiptId, reviewRequired: data.reviewRequired === true };
 }
