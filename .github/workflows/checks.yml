@@ -20,7 +20,7 @@ jobs:
           cache: npm
       - run: npm ci
       - name: Test lead triage
-        run: node --experimental-strip-types --test tests/lead-spam.test.mjs
+        run: node --experimental-strip-types --test tests/lead-spam.test.mjs tests/lead-duplicates.test.mjs
       - name: Lint
         run: npm run lint
       - name: Build
